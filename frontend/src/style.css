@@ -1,5 +1,5 @@
 :root {
-  --color-fondo-escritorio: #008080;
+  --color-fondo-escritorio: #3b2c4a;
   --color-gris-ventana: #c0c0c0;
   --color-azul-titulo-inicio: #000080;
   --color-azul-titulo-fin: #1084d0;
@@ -217,4 +217,58 @@ body {
   color: var(--color-borde-oscuro);
   text-align: center;
   padding: 1rem 0;
+}
+
+.barra-filtros-retro {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.6rem;
+  margin-bottom: 1rem;
+  padding: 0.5rem;
+  background-color: var(--color-gris-ventana);
+  border-top: 1px solid var(--color-borde-intermedio);
+  border-left: 1px solid var(--color-borde-intermedio);
+  border-right: 1px solid var(--color-borde-claro);
+  border-bottom: 1px solid var(--color-borde-claro);
+}
+
+.grupo-botones-filtro {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+
+.boton-filtro-activo {
+  background-color: #dfdfdf;
+  border-top: 2px solid var(--color-borde-oscuro);
+  border-left: 2px solid var(--color-borde-oscuro);
+  border-right: 2px solid var(--color-borde-claro);
+  border-bottom: 2px solid var(--color-borde-claro);
+  color: var(--color-azul-titulo-inicio);
+}
+
+.acciones-tarea-retro {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.boton-pequeno-retro {
+  padding: 3px 8px;
+  font-size: 11px;
+}
+
+.entrada-edicion-retro {
+  flex: 1;
+  padding: 4px 8px;
+  background-color: #ffffff;
+  border-top: 2px solid var(--color-borde-intermedio);
+  border-left: 2px solid var(--color-borde-intermedio);
+  border-right: 2px solid var(--color-borde-claro);
+  border-bottom: 2px solid var(--color-borde-claro);
+  font-family: inherit;
+  font-size: 12px;
+  outline: none;
 }
