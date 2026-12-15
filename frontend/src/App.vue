@@ -1,16 +1,92 @@
 <script setup>
 import { ref, computed } from 'vue';
-import FormularioTarea from './components/FormularioTarea.vue';
-import BarraFiltros from './components/BarraFiltros.vue';
-import ListaTareas from './components/ListaTareas.vue';
 
 const nombreAplicacion = 'Gestor_De_Tareas_Vue3.exe';
-const versionSistema = 'Día 3 - Propiedades Computadas y CRUD Completo';
+const subtituloSistema = 'Fundamentos de Vue 3: ref, computed, v-for, v-if y eventos';
+
+// 1. Estado reactivo con ref() (como enseña el video para datos primitivos, objetos y arrays)
+const textoNuevaTarea = ref('');
+const filtroActivo = ref('todas');
+const mensajeConsola = ref('Sistema listo. Prueba agregar tareas o usar los accesos rápidos.');
+
+const tareasRapidasSugeridas = ref([
+  { identificador: 1, texto: 'Repasar directiva v-for y :key' },
+  { identificador: 2, texto: 'Practicar propiedades computed' },
+  { identificador: 3, texto: 'Probar compilación con npm run build' }
+]);
 
 const listaTareas = ref([]);
-const filtroActivo = ref('todas');
-const mensajeConsola = ref('Propiedades computadas activas. Prueba filtrar, editar o eliminar tareas.');
 
+// 2. Métodos (funciones con eventos @click y @submit.prevent)
+function actualizarTextoEntrada(evento) {
+  textoNuevaTarea.value = evento.target.value;
+}
+
+function agregarTareaManual() {
+  const textoLimpio = textoNuevaTarea.value.trim();
+
+  if (textoLimpio === '') {
+    mensajeConsola.value = 'Aviso: Escribe el nombre de una tarea antes de agregar.';
+    return;
+  }
+
+  listaTareas.value.push({
+    identificador: Date.now(),
+    texto: textoLimpio,
+    completada: false
+  });
+
+  mensajeConsola.value = 'Evento [@submit.prevent]: Se agregó "' + textoLimpio + '".';
+  textoNuevaTarea.value = '';
+}
+
+function agregarTareaRapida(textoSugerido) {
+  listaTareas.value.push({
+    identificador: Date.now(),
+    texto: textoSugerido,
+    completada: false
+  });
+
+  mensajeConsola.value = 'Evento [@click]: Tarea rápida "' + textoSugerido + '" añadida.';
+}
+
+function cambiarEstadoTarea(identificadorBuscado) {
+  for (const tarea of listaTareas.value) {
+    if (tarea.identificador === identificadorBuscado) {
+      if (tarea.completada === true) {
+        tarea.completada = false;
+        mensajeConsola.value = 'Estado actualizado: "' + tarea.texto + '" volvió a Pendiente.';
+      } else {
+        tarea.completada = true;
+        mensajeConsola.value = 'Estado actualizado: "' + tarea.texto + '" marcada como Completada.';
+      }
+      return;
+    }
+  }
+}
+
+function eliminarTarea(identificadorBuscado) {
+  const nuevaLista = [];
+  let nombreEliminado = '';
+
+  for (const tarea of listaTareas.value) {
+    if (tarea.identificador === identificadorBuscado) {
+      nombreEliminado = tarea.texto;
+    } else {
+      nuevaLista.push(tarea);
+    }
+  }
+
+  listaTareas.value = nuevaLista;
+  mensajeConsola.value = 'Tarea eliminada: "' + nombreEliminado + '".';
+}
+
+function cambiarFiltro(nuevoFiltro) {
+  filtroActivo.value = nuevoFiltro;
+  mensajeConsola.value = 'Filtro cambiado a: "' + nuevoFiltro + '".';
+}
+
+// 3. Propiedades computadas (computed) con return explícito y caché
 const totalPendientes = computed(() => {
   let contador = 0;
   for (const tarea of listaTareas.value) {
@@ -33,98 +109,35 @@ const totalCompletadas = computed(() => {
 
 const tareasFiltradas = computed(() => {
   if (filtroActivo.value === 'pendientes') {
-    const resultadoPendientes = [];
+    const pendientes = [];
     for (const tarea of listaTareas.value) {
       if (tarea.completada === false) {
-        resultadoPendientes.push(tarea);
+        pendientes.push(tarea);
       }
     }
-    return resultadoPendientes;
+    return pendientes;
   }
 
   if (filtroActivo.value === 'completadas') {
-    const resultadoCompletadas = [];
+    const completadas = [];
     for (const tarea of listaTareas.value) {
       if (tarea.completada === true) {
-        resultadoCompletadas.push(tarea);
+        completadas.push(tarea);
       }
     }
-    return resultadoCompletadas;
+    return completadas;
   }
 
   return listaTareas.value;
 });
 
-const mensajeListaVacia = computed(() => {
-  if (listaTareas.value.length === 0) {
-    return 'No hay tareas registradas todavía. ¡Agrega la primera arriba!';
+// Función apoyada en .find() (como el botón bloqueado de favoritos en el video)
+function tareaYaExisteEnLista(textoBuscado) {
+  const encontrada = listaTareas.value.find((tarea) => tarea.texto === textoBuscado);
+  if (encontrada !== undefined) {
+    return true;
   }
-  if (filtroActivo.value === 'pendientes') {
-    return '¡Excelente! No tienes tareas pendientes.';
-  }
-  return 'Aún no has completado ninguna tarea.';
-});
-
-function manejarNuevaTarea(textoRecibido) {
-  const nuevaTarea = {
-    identificador: Date.now(),
-    texto: textoRecibido,
-    completada: false
-  };
-
-  listaTareas.value.push(nuevaTarea);
-  mensajeConsola.value = 'Tarea añadida: "' + nuevaTarea.texto + '".';
-}
-
-function manejarErrorFormulario(mensajeError) {
-  mensajeConsola.value = 'Aviso de validación: ' + mensajeError;
-}
-
-function manejarCambioFiltro(nuevoFiltro) {
-  filtroActivo.value = nuevoFiltro;
-  mensajeConsola.value = 'Computed [tareasFiltradas] recalculado para filtro: "' + nuevoFiltro + '".';
-}
-
-function manejarCambioEstado(identificadorBuscado) {
-  for (const tarea of listaTareas.value) {
-    if (tarea.identificador === identificadorBuscado) {
-      if (tarea.completada === true) {
-        tarea.completada = false;
-        mensajeConsola.value = 'Estado actualizado: "' + tarea.texto + '" volvió a Pendiente.';
-      } else {
-        tarea.completada = true;
-        mensajeConsola.value = 'Estado actualizado: "' + tarea.texto + '" marcada como Completada.';
-      }
-      return;
-    }
-  }
-}
-
-function manejarEdicionTarea(datosEdicion) {
-  for (const tarea of listaTareas.value) {
-    if (tarea.identificador === datosEdicion.identificador) {
-      const textoAnterior = tarea.texto;
-      tarea.texto = datosEdicion.nuevoTexto;
-      mensajeConsola.value = 'Tarea editada: "' + textoAnterior + '" -> "' + tarea.texto + '".';
-      return;
-    }
-  }
-}
-
-function manejarEliminacionTarea(identificadorBuscado) {
-  const listaActualizada = [];
-  let textoEliminado = '';
-
-  for (const tarea of listaTareas.value) {
-    if (tarea.identificador === identificadorBuscado) {
-      textoEliminado = tarea.texto;
-    } else {
-      listaActualizada.push(tarea);
-    }
-  }
-
-  listaTareas.value = listaActualizada;
-  mensajeConsola.value = 'Tarea eliminada: "' + textoEliminado + '".';
+  return false;
 }
 </script>
 
@@ -136,41 +149,117 @@ function manejarEliminacionTarea(identificadorBuscado) {
     </header>
 
     <section class="contenido-ventana-retro">
-      <h1 style="margin: 0 0 0.5rem 0; font-size: 1.5rem;">
+      <h1 style="margin: 0 0 0.4rem 0; font-size: 1.5rem;">
         Lista de Tareas Interactiva
       </h1>
-      <p style="margin: 0 0 1.25rem 0; font-size: 0.9rem;">
-        Propiedades computadas (computed) para filtros dinámicos, edición y control CRUD.
+      <p style="margin: 0 0 1.2rem 0; font-size: 0.9rem;">
+        {{ subtituloSistema }}
       </p>
 
-      <FormularioTarea
-        @agregar-tarea="manejarNuevaTarea"
-        @error-formulario="manejarErrorFormulario"
-      />
+      <!-- Formulario con :value y @input (enlazado manual con ref) -->
+      <form class="formulario-retro" @submit.prevent="agregarTareaManual">
+        <input
+          type="text"
+          class="entrada-texto-retro"
+          placeholder="Escribe una nueva tarea..."
+          :value="textoNuevaTarea"
+          @input="actualizarTextoEntrada"
+        />
+        <button type="submit" class="boton-retro">
+          Agregar Tarea
+        </button>
+      </form>
 
-      <BarraFiltros
-        :filtro-actual="filtroActivo"
-        :total-tareas="listaTareas.length"
-        :total-pendientes="totalPendientes"
-        :total-completadas="totalCompletadas"
-        @cambiar-filtro="manejarCambioFiltro"
-      />
+      <!-- Bloque de tareas rápidas con :disabled dinámico (práctica de .find() del video) -->
+      <div style="margin-bottom: 1rem;">
+        <p style="margin: 0 0 0.4rem 0; font-size: 12px; font-weight: bold;">
+          Tareas rápidas (se bloquean con :disabled si ya están en tu lista):
+        </p>
+        <div style="display: flex; flex-wrap: wrap; gap: 0.4rem;">
+          <button
+            v-for="sugerencia in tareasRapidasSugeridas"
+            :key="sugerencia.identificador"
+            type="button"
+            class="boton-retro boton-pequeno-retro"
+            :disabled="tareaYaExisteEnLista(sugerencia.texto)"
+            @click="agregarTareaRapida(sugerencia.texto)"
+          >
+            + {{ sugerencia.texto }}
+          </button>
+        </div>
+      </div>
 
-      <ListaTareas
-        :lista-tareas="tareasFiltradas"
-        :mensaje-vacio="mensajeListaVacia"
-        @cambiar-estado="manejarCambioEstado"
-        @editar-tarea="manejarEdicionTarea"
-        @eliminar-tarea="manejarEliminacionTarea"
-      />
+      <!-- Barra de filtros usando :class dinámico y propiedades computed -->
+      <nav class="barra-filtros-retro" aria-label="Filtros de tareas">
+        <div class="grupo-botones-filtro">
+          <button
+            type="button"
+            class="boton-retro boton-pequeno-retro"
+            :class="{ 'boton-filtro-activo': filtroActivo === 'todas' }"
+            @click="cambiarFiltro('todas')"
+          >
+            Todas ({{ listaTareas.length }})
+          </button>
+          <button
+            type="button"
+            class="boton-retro boton-pequeno-retro"
+            :class="{ 'boton-filtro-activo': filtroActivo === 'pendientes' }"
+            @click="cambiarFiltro('pendientes')"
+          >
+            Pendientes ({{ totalPendientes }})
+          </button>
+          <button
+            type="button"
+            class="boton-retro boton-pequeno-retro"
+            :class="{ 'boton-filtro-activo': filtroActivo === 'completadas' }"
+            @click="cambiarFiltro('completadas')"
+          >
+            Completadas ({{ totalCompletadas }})
+          </button>
+        </div>
+      </nav>
+
+      <!-- Renderizado condicional con v-if / v-else y bucle v-for -->
+      <div class="caja-blanca-retro">
+        <p v-if="tareasFiltradas.length === 0" class="mensaje-vacio-retro">
+          No hay tareas para mostrar en esta vista.
+        </p>
+
+        <ul v-else class="lista-tareas-retro">
+          <li
+            v-for="tarea in tareasFiltradas"
+            :key="tarea.identificador"
+            class="elemento-tarea-retro"
+          >
+            <label class="contenido-tarea-retro">
+              <input
+                type="checkbox"
+                :checked="tarea.completada"
+                @change="cambiarEstadoTarea(tarea.identificador)"
+              />
+              <span :class="{ 'texto-tarea-completada': tarea.completada }">
+                {{ tarea.texto }}
+              </span>
+            </label>
+
+            <button
+              type="button"
+              class="boton-retro boton-pequeno-retro"
+              @click="eliminarTarea(tarea.identificador)"
+            >
+              Eliminar
+            </button>
+          </li>
+        </ul>
+      </div>
 
       <div class="consola-retro">
         C:\VUE3&gt; {{ mensajeConsola }}
       </div>
 
       <footer class="barra-estado-retro">
-        <span>Total en memoria: {{ listaTareas.length }} | Completadas: {{ totalCompletadas }}</span>
-        <span>{{ versionSistema }}</span>
+        <span>Total: {{ listaTareas.length }} | Pendientes: {{ totalPendientes }}</span>
+        <span>Vue 3 Composition API (Sin Bootstrap)</span>
       </footer>
     </section>
   </main>

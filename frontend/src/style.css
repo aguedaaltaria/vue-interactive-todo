@@ -272,3 +272,9 @@ body {
   font-size: 12px;
   outline: none;
 }
+
+.boton-retro:disabled {
+  color: var(--color-borde-intermedio);
+  cursor: not-allowed;
+  opacity: 0.75;
+}
