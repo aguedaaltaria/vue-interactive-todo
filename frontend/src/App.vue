@@ -1,18 +1,18 @@
 <script setup>
 import { ref, computed } from 'vue';
+import BarraTituloRetro from './components/BarraTituloRetro.vue';
+import EncabezadoAplicacion from './components/EncabezadoAplicacion.vue';
+import RelojSistemaRetro from './components/RelojSistemaRetro.vue';
 
-const nombreAplicacion = 'Gestor_De_Tareas_Vue3.exe';
-const subtituloSistema = 'Fundamentos de Vue 3: ref, computed, v-for, v-if y eventos';
-
-// 1. Estado reactivo con ref() (como enseña el video para datos primitivos, objetos y arrays)
+// 1. Estado reactivo con ref()
 const textoNuevaTarea = ref('');
 const filtroActivo = ref('todas');
-const mensajeConsola = ref('Sistema listo. Prueba agregar tareas o usar los accesos rápidos.');
+const mensajeConsola = ref('Tres componentes cargados. Prueba agregar tareas, pulsar la X o pausar el reloj.');
 
 const tareasRapidasSugeridas = ref([
   { identificador: 1, texto: 'Repasar directiva v-for y :key' },
   { identificador: 2, texto: 'Practicar propiedades computed' },
-  { identificador: 3, texto: 'Probar compilación con npm run build' }
+  { identificador: 3, texto: 'Crear e importar componentes en Vue 3' }
 ]);
 
 const listaTareas = ref([]);
@@ -131,7 +131,7 @@ const tareasFiltradas = computed(() => {
   return listaTareas.value;
 });
 
-// Función apoyada en .find() (como el botón bloqueado de favoritos en el video)
+// Función apoyada en .find()
 function tareaYaExisteEnLista(textoBuscado) {
   const encontrada = listaTareas.value.find((tarea) => tarea.texto === textoBuscado);
   if (encontrada !== undefined) {
@@ -143,18 +143,12 @@ function tareaYaExisteEnLista(textoBuscado) {
 
 <template>
   <main class="ventana-retro">
-    <header class="barra-titulo-retro">
-      <span>{{ nombreAplicacion }}</span>
-      <div class="boton-cerrar-retro" title="Ventana principal">X</div>
-    </header>
+    <!-- Componente 1: Barra superior con su propio estado reactivo -->
+    <BarraTituloRetro />
 
     <section class="contenido-ventana-retro">
-      <h1 style="margin: 0 0 0.4rem 0; font-size: 1.5rem;">
-        Lista de Tareas Interactiva
-      </h1>
-      <p style="margin: 0 0 1.2rem 0; font-size: 0.9rem;">
-        {{ subtituloSistema }}
-      </p>
+      <!-- Componente 2: Encabezado con estilos scoped -->
+      <EncabezadoAplicacion />
 
       <!-- Formulario con :value y @input (enlazado manual con ref) -->
       <form class="formulario-retro" @submit.prevent="agregarTareaManual">
@@ -170,7 +164,7 @@ function tareaYaExisteEnLista(textoBuscado) {
         </button>
       </form>
 
-      <!-- Bloque de tareas rápidas con :disabled dinámico (práctica de .find() del video) -->
+      <!-- Bloque de tareas rápidas con :disabled dinámico -->
       <div style="margin-bottom: 1rem;">
         <p style="margin: 0 0 0.4rem 0; font-size: 12px; font-weight: bold;">
           Tareas rápidas (se bloquean con :disabled si ya están en tu lista):
@@ -257,10 +251,8 @@ function tareaYaExisteEnLista(textoBuscado) {
         C:\VUE3&gt; {{ mensajeConsola }}
       </div>
 
-      <footer class="barra-estado-retro">
-        <span>Total: {{ listaTareas.length }} | Pendientes: {{ totalPendientes }}</span>
-        <span>Vue 3 Composition API (Sin Bootstrap)</span>
-      </footer>
+      <!-- Componente 3: Reloj y controles de sesión en la barra inferior -->
+      <RelojSistemaRetro />
     </section>
   </main>
 </template>
