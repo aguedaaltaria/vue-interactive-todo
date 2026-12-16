@@ -1,17 +1,18 @@
 <script setup>
 import { ref, computed } from 'vue';
 import BotonRetro from './BotonRetro.vue';
+import ElementoTarea from './ElementoTarea.vue';
 
 // 1. Estado reactivo con ref()
 const textoNuevaTarea = ref('');
 const intentoEnvio = ref(false);
 const filtroActivo = ref('todas');
-const mensajeConsola = ref('Módulo ListaDeTareas usando componente BotonRetro con defineProps.');
+const mensajeConsola = ref('Módulo ListaDeTareas conectado con ElementoTarea mediante props y emits.');
 
 const tareasRapidasSugeridas = ref([
   { identificador: 1, texto: 'Practicar enlace bidireccional v-model' },
-  { identificador: 2, texto: 'Probar evento de teclado @keyup.enter' },
-  { identificador: 3, texto: 'Reutilizar componentes con defineProps' }
+  { identificador: 2, texto: 'Pasar datos al hijo con defineProps' },
+  { identificador: 3, texto: 'Escuchar eventos del hijo con defineEmits' }
 ]);
 
 const listaTareas = ref([]);
@@ -74,10 +75,10 @@ function cambiarEstadoTarea(identificadorBuscado) {
     if (tarea.identificador === identificadorBuscado) {
       if (tarea.completada === true) {
         tarea.completada = false;
-        mensajeConsola.value = 'Estado actualizado: "' + tarea.texto + '" volvió a Pendiente.';
+        mensajeConsola.value = 'Emit [@cambiar-estado]: "' + tarea.texto + '" volvió a Pendiente.';
       } else {
         tarea.completada = true;
-        mensajeConsola.value = 'Estado actualizado: "' + tarea.texto + '" marcada como Completada.';
+        mensajeConsola.value = 'Emit [@cambiar-estado]: "' + tarea.texto + '" marcada como Completada.';
       }
       return;
     }
@@ -97,7 +98,7 @@ function eliminarTarea(identificadorBuscado) {
   }
 
   listaTareas.value = nuevaLista;
-  mensajeConsola.value = 'Tarea eliminada: "' + nombreEliminado + '".';
+  mensajeConsola.value = 'Emit [@eliminar-tarea]: "' + nombreEliminado + '" eliminada.';
 }
 
 function cambiarFiltro(nuevoFiltro) {
@@ -227,28 +228,13 @@ function tareaYaExisteEnLista(textoBuscado) {
       </p>
 
       <ul v-else class="lista-tareas-retro">
-        <li
+        <ElementoTarea
           v-for="tarea in tareasFiltradas"
           :key="tarea.identificador"
-          class="elemento-tarea-retro"
-        >
-          <label class="contenido-tarea-retro">
-            <input
-              type="checkbox"
-              :checked="tarea.completada"
-              @change="cambiarEstadoTarea(tarea.identificador)"
-            />
-            <span :class="{ 'texto-tarea-completada': tarea.completada }">
-              {{ tarea.texto }}
-            </span>
-          </label>
-
-          <BotonRetro
-            texto="Eliminar"
-            :pequeno="true"
-            @click="eliminarTarea(tarea.identificador)"
-          />
-        </li>
+          :tarea="tarea"
+          @cambiar-estado="cambiarEstadoTarea"
+          @eliminar-tarea="eliminarTarea"
+        />
       </ul>
     </div>
 
