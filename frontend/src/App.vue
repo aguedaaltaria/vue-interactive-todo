@@ -1,8 +1,7 @@
 <script setup>
 import BarraTituloRetro from './components/BarraTituloRetro.vue';
 import EncabezadoAplicacion from './components/EncabezadoAplicacion.vue';
-import ListaDeTareas from './components/ListaDeTareas.vue';
-import RelojSistemaRetro from './components/RelojSistemaRetro.vue';
+import BarraNavegacionRetro from './components/BarraNavegacionRetro.vue';
 </script>
 
 <template>
@@ -11,8 +10,10 @@ import RelojSistemaRetro from './components/RelojSistemaRetro.vue';
 
     <section class="contenido-ventana-retro">
       <EncabezadoAplicacion />
-      <ListaDeTareas />
-      <RelojSistemaRetro />
+      <BarraNavegacionRetro />
+
+      <!-- Aquí Vue Router renderiza VistaTareas o VistaSesion según la URL -->
+      <router-view />
     </section>
   </main>
 </template>
