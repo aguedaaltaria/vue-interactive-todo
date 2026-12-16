@@ -3,48 +3,52 @@ import { ref, computed, watch, onMounted } from 'vue';
 import BotonRetro from './BotonRetro.vue';
 import ElementoTarea from './ElementoTarea.vue';
 
-const CLAVE_ALMACENAMIENTO = 'vue3_tareas_retro_v1';
+const URL_API_TAREAS = '/api/tareas';
 
 // 1. Estado reactivo con ref()
 const textoNuevaTarea = ref('');
 const intentoEnvio = ref(false);
 const filtroActivo = ref('todas');
-const mensajeConsola = ref('Inicializando módulo de tareas...');
+const cargandoDesdeServidor = ref(false);
+const mensajeConsola = ref('Conectando con el servidor Python...');
 
 const tareasRapidasSugeridas = ref([
-  { identificador: 1, texto: 'Practicar enlace bidireccional v-model' },
-  { identificador: 2, texto: 'Pasar datos al hijo con defineProps' },
-  { identificador: 3, texto: 'Sincronizar datos con onMounted y watch' }
+  { identificador: 1, texto: 'Practicar peticiones GET y POST con fetch' },
+  { identificador: 2, texto: 'Verificar persistencia en SQLite' },
+  { identificador: 3, texto: 'Probar sincronización Full-Stack Vue + Python' }
 ]);
 
 const listaTareas = ref([]);
 
-// 2. Ciclo de vida onMounted: recupera tareas guardadas al montar el componente
-onMounted(() => {
-  const datosGuardados = localStorage.getItem(CLAVE_ALMACENAMIENTO);
+// 2. Cargar tareas desde el backend al montar el componente (onMounted + async/await)
+async function cargarTareasDesdeServidor() {
+  cargandoDesdeServidor.value = true;
 
-  if (datosGuardados !== null) {
-    listaTareas.value = JSON.parse(datosGuardados);
-    mensajeConsola.value = 'onMounted: Se cargaron ' + listaTareas.value.length + ' tareas desde LocalStorage.';
-  } else {
-    mensajeConsola.value = 'onMounted: No había tareas previas guardadas. Lista lista.';
+  try {
+    const respuesta = await fetch(URL_API_TAREAS);
+    if (respuesta.ok === false) {
+      throw new Error('Error HTTP ' + respuesta.status);
+    }
+
+    const datosRecibidos = await respuesta.json();
+    listaTareas.value = datosRecibidos;
+    mensajeConsola.value = 'GET /api/tareas [200 OK]: ' + datosRecibidos.length + ' tareas cargadas desde SQLite.';
+  } catch (error) {
+    mensajeConsola.value = 'Error de conexión con backend (¿ejecutaste uv run app.py?): ' + error.message;
+  } finally {
+    cargandoDesdeServidor.value = false;
   }
-});
+}
 
-// 3. Observadores (watch): reaccionan automáticamente a cambios en los datos
-watch(
-  listaTareas,
-  (nuevaLista) => {
-    localStorage.setItem(CLAVE_ALMACENAMIENTO, JSON.stringify(nuevaLista));
-  },
-  { deep: true }
-);
+onMounted(() => {
+  cargarTareasDesdeServidor();
+});
 
 watch(filtroActivo, (nuevoFiltro, filtroAnterior) => {
   mensajeConsola.value = 'watch [filtro]: Cambió de "' + filtroAnterior + '" a "' + nuevoFiltro + '".';
 });
 
-// 4. Esquema de validación nativo con computed
+// 3. Esquema de validación nativo con computed
 const mensajeErrorFormulario = computed(() => {
   const textoLimpio = textoNuevaTarea.value.trim();
 
@@ -66,8 +70,33 @@ const mensajeErrorFormulario = computed(() => {
   return '';
 });
 
-// 5. Métodos para manipular el arreglo reactivo
-function agregarTareaManual() {
+// 4. Crear tarea en el backend (POST /api/tareas)
+async function enviarNuevaTareaAlServidor(textoTarea) {
+  try {
+    const respuesta = await fetch(URL_API_TAREAS, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json'
+      },
+      body: JSON.stringify({ texto: textoTarea })
+    });
+
+    const datos = await respuesta.json();
+    if (respuesta.ok === false) {
+      mensajeConsola.value = 'Error del servidor: ' + datos.error;
+      return false;
+    }
+
+    listaTareas.value.push(datos);
+    mensajeConsola.value = 'POST /api/tareas [201 Created]: "' + datos.texto + '" guardada en SQLite.';
+    return true;
+  } catch (error) {
+    mensajeConsola.value = 'Error al guardar tarea en el servidor: ' + error.message;
+    return false;
+  }
+}
+
+async function agregarTareaManual() {
   intentoEnvio.value = true;
 
   if (mensajeErrorFormulario.value !== '') {
@@ -76,63 +105,82 @@ function agregarTareaManual() {
   }
 
   const textoLimpio = textoNuevaTarea.value.trim();
-  listaTareas.value.push({
-    identificador: Date.now(),
-    texto: textoLimpio,
-    completada: false
-  });
+  const guardadaConExito = await enviarNuevaTareaAlServidor(textoLimpio);
 
-  mensajeConsola.value = 'Tarea agregada y guardada por watch: "' + textoLimpio + '".';
-  textoNuevaTarea.value = '';
-  intentoEnvio.value = false;
+  if (guardadaConExito === true) {
+    textoNuevaTarea.value = '';
+    intentoEnvio.value = false;
+  }
 }
 
-function agregarTareaRapida(textoSugerido) {
-  listaTareas.value.push({
-    identificador: Date.now(),
-    texto: textoSugerido,
-    completada: false
-  });
-
-  mensajeConsola.value = 'Tarea rápida añadida y guardada: "' + textoSugerido + '".';
+async function agregarTareaRapida(textoSugerido) {
+  await enviarNuevaTareaAlServidor(textoSugerido);
 }
 
-function cambiarEstadoTarea(identificadorBuscado) {
-  for (const tarea of listaTareas.value) {
-    if (tarea.identificador === identificadorBuscado) {
-      if (tarea.completada === true) {
-        tarea.completada = false;
-        mensajeConsola.value = 'Emit [@cambiar-estado]: "' + tarea.texto + '" volvió a Pendiente.';
-      } else {
-        tarea.completada = true;
-        mensajeConsola.value = 'Emit [@cambiar-estado]: "' + tarea.texto + '" marcada como Completada.';
-      }
+// 5. Actualizar estado en el backend (PUT /api/tareas/<id>/estado)
+async function cambiarEstadoTarea(identificadorBuscado) {
+  try {
+    const respuesta = await fetch(URL_API_TAREAS + '/' + identificadorBuscado + '/estado', {
+      method: 'PUT'
+    });
+
+    if (respuesta.ok === false) {
+      mensajeConsola.value = 'Error al actualizar el estado en el servidor.';
       return;
     }
+
+    const tareaActualizada = await respuesta.json();
+    for (const tarea of listaTareas.value) {
+      if (tarea.identificador === identificadorBuscado) {
+        tarea.completada = tareaActualizada.completada;
+        if (tarea.completada === true) {
+          mensajeConsola.value = 'PUT /estado [200 OK]: "' + tarea.texto + '" marcada como Completada.';
+        } else {
+          mensajeConsola.value = 'PUT /estado [200 OK]: "' + tarea.texto + '" volvió a Pendiente.';
+        }
+        return;
+      }
+    }
+  } catch (error) {
+    mensajeConsola.value = 'Error de red al actualizar estado: ' + error.message;
   }
 }
 
-function eliminarTarea(identificadorBuscado) {
-  const nuevaLista = [];
-  let nombreEliminado = '';
+// 6. Eliminar tarea en el backend (DELETE /api/tareas/<id>)
+async function eliminarTarea(identificadorBuscado) {
+  try {
+    const respuesta = await fetch(URL_API_TAREAS + '/' + identificadorBuscado, {
+      method: 'DELETE'
+    });
 
-  for (const tarea of listaTareas.value) {
-    if (tarea.identificador === identificadorBuscado) {
-      nombreEliminado = tarea.texto;
-    } else {
-      nuevaLista.push(tarea);
+    if (respuesta.ok === false) {
+      mensajeConsola.value = 'Error al eliminar la tarea en el servidor.';
+      return;
     }
-  }
 
-  listaTareas.value = nuevaLista;
-  mensajeConsola.value = 'Emit [@eliminar-tarea]: "' + nombreEliminado + '" eliminada.';
+    const nuevaLista = [];
+    let nombreEliminado = '';
+
+    for (const tarea of listaTareas.value) {
+      if (tarea.identificador === identificadorBuscado) {
+        nombreEliminado = tarea.texto;
+      } else {
+        nuevaLista.push(tarea);
+      }
+    }
+
+    listaTareas.value = nuevaLista;
+    mensajeConsola.value = 'DELETE /api/tareas/' + identificadorBuscado + ' [200 OK]: "' + nombreEliminado + '" eliminada.';
+  } catch (error) {
+    mensajeConsola.value = 'Error de red al eliminar tarea: ' + error.message;
+  }
 }
 
 function cambiarFiltro(nuevoFiltro) {
   filtroActivo.value = nuevoFiltro;
 }
 
-// 6. Propiedades computadas (computed) de conteo y filtrado
+// 7. Propiedades computadas (computed) de conteo y filtrado
 const totalPendientes = computed(() => {
   let contador = 0;
   for (const tarea of listaTareas.value) {
@@ -249,7 +297,10 @@ function tareaYaExisteEnLista(textoBuscado) {
     </nav>
 
     <div class="caja-blanca-retro">
-      <p v-if="tareasFiltradas.length === 0" class="mensaje-vacio-retro">
+      <p v-if="cargandoDesdeServidor" class="mensaje-vacio-retro">
+        Cargando tareas desde el servidor Python...
+      </p>
+      <p v-else-if="tareasFiltradas.length === 0" class="mensaje-vacio-retro">
         No hay tareas para mostrar en esta vista.
       </p>
 
