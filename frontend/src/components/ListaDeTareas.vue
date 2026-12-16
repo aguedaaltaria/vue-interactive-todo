@@ -1,21 +1,22 @@
 <script setup>
 import { ref, computed } from 'vue';
+import BotonRetro from './BotonRetro.vue';
 
 // 1. Estado reactivo con ref()
 const textoNuevaTarea = ref('');
 const intentoEnvio = ref(false);
 const filtroActivo = ref('todas');
-const mensajeConsola = ref('Módulo ListaDeTareas cargado con validación reactiva nativa (sin librerías externas).');
+const mensajeConsola = ref('Módulo ListaDeTareas usando componente BotonRetro con defineProps.');
 
 const tareasRapidasSugeridas = ref([
   { identificador: 1, texto: 'Practicar enlace bidireccional v-model' },
   { identificador: 2, texto: 'Probar evento de teclado @keyup.enter' },
-  { identificador: 3, texto: 'Validar formularios con computed sin librerías' }
+  { identificador: 3, texto: 'Reutilizar componentes con defineProps' }
 ]);
 
 const listaTareas = ref([]);
 
-// 2. Esquema de validación nativo con computed (reemplaza a Yup sin dependencias)
+// 2. Esquema de validación nativo con computed
 const mensajeErrorFormulario = computed(() => {
   const textoLimpio = textoNuevaTarea.value.trim();
 
@@ -168,16 +169,12 @@ function tareaYaExisteEnLista(textoBuscado) {
         placeholder="Escribe una tarea (mínimo 3 caracteres) y presiona Enter..."
         @keyup.enter="agregarTareaManual"
       />
-      <button
-        type="button"
-        class="boton-retro"
+      <BotonRetro
+        texto="Agregar Tarea"
         @click="agregarTareaManual"
-      >
-        Agregar Tarea
-      </button>
+      />
     </div>
 
-    <!-- Mensaje de error reactivo con v-if (reemplaza ErrorMessage de VeeValidate) -->
     <p
       v-if="intentoEnvio && mensajeErrorFormulario !== ''"
       class="mensaje-error-validacion"
@@ -187,48 +184,40 @@ function tareaYaExisteEnLista(textoBuscado) {
 
     <div class="bloque-sugerencias">
       <p class="titulo-sugerencias">
-        Tareas rápidas (se bloquean con :disabled si ya están en tu lista):
+        Tareas rápidas (se bloquean con prop :deshabilitado si ya están en tu lista):
       </p>
       <div class="lista-botones-sugerencias">
-        <button
+        <BotonRetro
           v-for="sugerencia in tareasRapidasSugeridas"
           :key="sugerencia.identificador"
-          type="button"
-          class="boton-retro boton-pequeno-retro"
-          :disabled="tareaYaExisteEnLista(sugerencia.texto)"
+          :texto="'+ ' + sugerencia.texto"
+          :pequeno="true"
+          :deshabilitado="tareaYaExisteEnLista(sugerencia.texto)"
           @click="agregarTareaRapida(sugerencia.texto)"
-        >
-          + {{ sugerencia.texto }}
-        </button>
+        />
       </div>
     </div>
 
     <nav class="barra-filtros-retro" aria-label="Filtros de tareas">
       <div class="grupo-botones-filtro">
-        <button
-          type="button"
-          class="boton-retro boton-pequeno-retro"
-          :class="{ 'boton-filtro-activo': filtroActivo === 'todas' }"
+        <BotonRetro
+          :texto="'Todas (' + listaTareas.length + ')'"
+          :pequeno="true"
+          :activo="filtroActivo === 'todas'"
           @click="cambiarFiltro('todas')"
-        >
-          Todas ({{ listaTareas.length }})
-        </button>
-        <button
-          type="button"
-          class="boton-retro boton-pequeno-retro"
-          :class="{ 'boton-filtro-activo': filtroActivo === 'pendientes' }"
+        />
+        <BotonRetro
+          :texto="'Pendientes (' + totalPendientes + ')'"
+          :pequeno="true"
+          :activo="filtroActivo === 'pendientes'"
           @click="cambiarFiltro('pendientes')"
-        >
-          Pendientes ({{ totalPendientes }})
-        </button>
-        <button
-          type="button"
-          class="boton-retro boton-pequeno-retro"
-          :class="{ 'boton-filtro-activo': filtroActivo === 'completadas' }"
+        />
+        <BotonRetro
+          :texto="'Completadas (' + totalCompletadas + ')'"
+          :pequeno="true"
+          :activo="filtroActivo === 'completadas'"
           @click="cambiarFiltro('completadas')"
-        >
-          Completadas ({{ totalCompletadas }})
-        </button>
+        />
       </div>
     </nav>
 
@@ -254,13 +243,11 @@ function tareaYaExisteEnLista(textoBuscado) {
             </span>
           </label>
 
-          <button
-            type="button"
-            class="boton-retro boton-pequeno-retro"
+          <BotonRetro
+            texto="Eliminar"
+            :pequeno="true"
             @click="eliminarTarea(tarea.identificador)"
-          >
-            Eliminar
-          </button>
+          />
         </li>
       </ul>
     </div>
