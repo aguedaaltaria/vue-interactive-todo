@@ -3,34 +3,59 @@ import { ref, computed } from 'vue';
 
 // 1. Estado reactivo con ref()
 const textoNuevaTarea = ref('');
+const intentoEnvio = ref(false);
 const filtroActivo = ref('todas');
-const mensajeConsola = ref('Módulo ListaDeTareas cargado con v-model y @keyup.enter.');
+const mensajeConsola = ref('Módulo ListaDeTareas cargado con validación reactiva nativa (sin librerías externas).');
 
 const tareasRapidasSugeridas = ref([
   { identificador: 1, texto: 'Practicar enlace bidireccional v-model' },
   { identificador: 2, texto: 'Probar evento de teclado @keyup.enter' },
-  { identificador: 3, texto: 'Organizar vistas en componentes SFC' }
+  { identificador: 3, texto: 'Validar formularios con computed sin librerías' }
 ]);
 
 const listaTareas = ref([]);
 
-// 2. Métodos para manipular el arreglo reactivo
-function agregarTareaManual() {
+// 2. Esquema de validación nativo con computed (reemplaza a Yup sin dependencias)
+const mensajeErrorFormulario = computed(() => {
   const textoLimpio = textoNuevaTarea.value.trim();
 
   if (textoLimpio === '') {
-    mensajeConsola.value = 'Aviso: Escribe el nombre de una tarea antes de agregar.';
+    return 'El nombre de la tarea es obligatorio.';
+  }
+
+  if (textoLimpio.length < 3) {
+    return 'La tarea debe tener al menos 3 caracteres.';
+  }
+
+  const tareaDuplicada = listaTareas.value.find(
+    (tarea) => tarea.texto.toLowerCase() === textoLimpio.toLowerCase()
+  );
+  if (tareaDuplicada !== undefined) {
+    return 'Esa tarea ya está registrada en tu lista.';
+  }
+
+  return '';
+});
+
+// 3. Métodos para manipular el arreglo reactivo
+function agregarTareaManual() {
+  intentoEnvio.value = true;
+
+  if (mensajeErrorFormulario.value !== '') {
+    mensajeConsola.value = 'Validación bloqueada: ' + mensajeErrorFormulario.value;
     return;
   }
 
+  const textoLimpio = textoNuevaTarea.value.trim();
   listaTareas.value.push({
     identificador: Date.now(),
     texto: textoLimpio,
     completada: false
   });
 
-  mensajeConsola.value = 'v-model + Enter/Submit: Se agregó "' + textoLimpio + '".';
+  mensajeConsola.value = 'Tarea validada y agregada: "' + textoLimpio + '".';
   textoNuevaTarea.value = '';
+  intentoEnvio.value = false;
 }
 
 function agregarTareaRapida(textoSugerido) {
@@ -79,7 +104,7 @@ function cambiarFiltro(nuevoFiltro) {
   mensajeConsola.value = 'Filtro cambiado a: "' + nuevoFiltro + '".';
 }
 
-// 3. Propiedades computadas (computed)
+// 4. Propiedades computadas (computed) de conteo y filtrado
 const totalPendientes = computed(() => {
   let contador = 0;
   for (const tarea of listaTareas.value) {
@@ -135,13 +160,12 @@ function tareaYaExisteEnLista(textoBuscado) {
 
 <template>
   <div>
-    <!-- Enlace bidireccional v-model y detección de tecla @keyup.enter -->
-    <div class="formulario-retro">
+    <div class="formulario-retro" style="margin-bottom: 0.4rem;">
       <input
         v-model="textoNuevaTarea"
         type="text"
         class="entrada-texto-retro"
-        placeholder="Escribe una tarea y presiona Enter..."
+        placeholder="Escribe una tarea (mínimo 3 caracteres) y presiona Enter..."
         @keyup.enter="agregarTareaManual"
       />
       <button
@@ -153,7 +177,14 @@ function tareaYaExisteEnLista(textoBuscado) {
       </button>
     </div>
 
-    <!-- Bloque de tareas rápidas con :disabled dinámico -->
+    <!-- Mensaje de error reactivo con v-if (reemplaza ErrorMessage de VeeValidate) -->
+    <p
+      v-if="intentoEnvio && mensajeErrorFormulario !== ''"
+      class="mensaje-error-validacion"
+    >
+      [Error de validación]: {{ mensajeErrorFormulario }}
+    </p>
+
     <div class="bloque-sugerencias">
       <p class="titulo-sugerencias">
         Tareas rápidas (se bloquean con :disabled si ya están en tu lista):
@@ -172,7 +203,6 @@ function tareaYaExisteEnLista(textoBuscado) {
       </div>
     </div>
 
-    <!-- Barra de filtros usando :class dinámico y propiedades computed -->
     <nav class="barra-filtros-retro" aria-label="Filtros de tareas">
       <div class="grupo-botones-filtro">
         <button
@@ -202,7 +232,6 @@ function tareaYaExisteEnLista(textoBuscado) {
       </div>
     </nav>
 
-    <!-- Renderizado condicional con v-if / v-else y bucle v-for -->
     <div class="caja-blanca-retro">
       <p v-if="tareasFiltradas.length === 0" class="mensaje-vacio-retro">
         No hay tareas para mostrar en esta vista.
@@ -243,8 +272,19 @@ function tareaYaExisteEnLista(textoBuscado) {
 </template>
 
 <style scoped>
+.mensaje-error-validacion {
+  margin: 0 0 0.9rem 0;
+  padding: 5px 8px;
+  background-color: #ffe6e6;
+  border: 1px solid #800000;
+  color: #800000;
+  font-size: 12px;
+  font-weight: bold;
+}
+
 .bloque-sugerencias {
   margin-bottom: 1rem;
+  margin-top: 0.8rem;
 }
 
 .titulo-sugerencias {
