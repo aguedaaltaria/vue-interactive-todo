@@ -1,9 +1,10 @@
-<script setup>
-import { ref } from 'vue';
+ <script setup>
+import { ref, onMounted, onUnmounted } from 'vue';
+import BotonRetro from './BotonRetro.vue';
 
-// Estado reactivo propio y aislado dentro de este componente
 const segundosSesion = ref(0);
 const sesionPausada = ref(false);
+let identificadorTemporizador = null;
 
 function incrementarSegundo() {
   if (sesionPausada.value === false) {
@@ -23,8 +24,17 @@ function reiniciarContador() {
   segundosSesion.value = 0;
 }
 
-// Ejecuta incrementarSegundo cada 1000 milisegundos (1 segundo)
-setInterval(incrementarSegundo, 1000);
+// Se ejecuta cuando entras a /sesion y el componente aparece en pantalla
+onMounted(() => {
+  identificadorTemporizador = setInterval(incrementarSegundo, 1000);
+});
+
+// Se ejecuta cuando sales de /sesion para evitar fugas de memoria
+onUnmounted(() => {
+  if (identificadorTemporizador !== null) {
+    clearInterval(identificadorTemporizador);
+  }
+});
 </script>
 
 <template>
@@ -35,22 +45,16 @@ setInterval(incrementarSegundo, 1000);
     </span>
 
     <div class="controles-reloj">
-      <button
-        type="button"
-        class="boton-retro boton-pequeno-retro"
+      <BotonRetro
+        :texto="sesionPausada ? 'Reanudar' : 'Pausar'"
+        :pequeno="true"
         @click="alternarPausa"
-      >
-        <span v-if="sesionPausada">Reanudar</span>
-        <span v-else>Pausar</span>
-      </button>
-
-      <button
-        type="button"
-        class="boton-retro boton-pequeno-retro"
+      />
+      <BotonRetro
+        texto="Reiniciar"
+        :pequeno="true"
         @click="reiniciarContador"
-      >
-        Reiniciar
-      </button>
+      />
     </div>
   </footer>
 </template>

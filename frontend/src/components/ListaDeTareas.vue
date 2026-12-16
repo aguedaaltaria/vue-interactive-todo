@@ -1,23 +1,50 @@
 <script setup>
-import { ref, computed } from 'vue';
+import { ref, computed, watch, onMounted } from 'vue';
 import BotonRetro from './BotonRetro.vue';
 import ElementoTarea from './ElementoTarea.vue';
+
+const CLAVE_ALMACENAMIENTO = 'vue3_tareas_retro_v1';
 
 // 1. Estado reactivo con ref()
 const textoNuevaTarea = ref('');
 const intentoEnvio = ref(false);
 const filtroActivo = ref('todas');
-const mensajeConsola = ref('Módulo ListaDeTareas conectado con ElementoTarea mediante props y emits.');
+const mensajeConsola = ref('Inicializando módulo de tareas...');
 
 const tareasRapidasSugeridas = ref([
   { identificador: 1, texto: 'Practicar enlace bidireccional v-model' },
   { identificador: 2, texto: 'Pasar datos al hijo con defineProps' },
-  { identificador: 3, texto: 'Escuchar eventos del hijo con defineEmits' }
+  { identificador: 3, texto: 'Sincronizar datos con onMounted y watch' }
 ]);
 
 const listaTareas = ref([]);
 
-// 2. Esquema de validación nativo con computed
+// 2. Ciclo de vida onMounted: recupera tareas guardadas al montar el componente
+onMounted(() => {
+  const datosGuardados = localStorage.getItem(CLAVE_ALMACENAMIENTO);
+
+  if (datosGuardados !== null) {
+    listaTareas.value = JSON.parse(datosGuardados);
+    mensajeConsola.value = 'onMounted: Se cargaron ' + listaTareas.value.length + ' tareas desde LocalStorage.';
+  } else {
+    mensajeConsola.value = 'onMounted: No había tareas previas guardadas. Lista lista.';
+  }
+});
+
+// 3. Observadores (watch): reaccionan automáticamente a cambios en los datos
+watch(
+  listaTareas,
+  (nuevaLista) => {
+    localStorage.setItem(CLAVE_ALMACENAMIENTO, JSON.stringify(nuevaLista));
+  },
+  { deep: true }
+);
+
+watch(filtroActivo, (nuevoFiltro, filtroAnterior) => {
+  mensajeConsola.value = 'watch [filtro]: Cambió de "' + filtroAnterior + '" a "' + nuevoFiltro + '".';
+});
+
+// 4. Esquema de validación nativo con computed
 const mensajeErrorFormulario = computed(() => {
   const textoLimpio = textoNuevaTarea.value.trim();
 
@@ -39,7 +66,7 @@ const mensajeErrorFormulario = computed(() => {
   return '';
 });
 
-// 3. Métodos para manipular el arreglo reactivo
+// 5. Métodos para manipular el arreglo reactivo
 function agregarTareaManual() {
   intentoEnvio.value = true;
 
@@ -55,7 +82,7 @@ function agregarTareaManual() {
     completada: false
   });
 
-  mensajeConsola.value = 'Tarea validada y agregada: "' + textoLimpio + '".';
+  mensajeConsola.value = 'Tarea agregada y guardada por watch: "' + textoLimpio + '".';
   textoNuevaTarea.value = '';
   intentoEnvio.value = false;
 }
@@ -67,7 +94,7 @@ function agregarTareaRapida(textoSugerido) {
     completada: false
   });
 
-  mensajeConsola.value = 'Evento [@click]: Tarea rápida "' + textoSugerido + '" añadida.';
+  mensajeConsola.value = 'Tarea rápida añadida y guardada: "' + textoSugerido + '".';
 }
 
 function cambiarEstadoTarea(identificadorBuscado) {
@@ -103,10 +130,9 @@ function eliminarTarea(identificadorBuscado) {
 
 function cambiarFiltro(nuevoFiltro) {
   filtroActivo.value = nuevoFiltro;
-  mensajeConsola.value = 'Filtro cambiado a: "' + nuevoFiltro + '".';
 }
 
-// 4. Propiedades computadas (computed) de conteo y filtrado
+// 6. Propiedades computadas (computed) de conteo y filtrado
 const totalPendientes = computed(() => {
   let contador = 0;
   for (const tarea of listaTareas.value) {
